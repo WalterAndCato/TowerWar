@@ -10,6 +10,10 @@ public class GameController : MonoBehaviour
     private const float DefaultMaximumShotForce = 10000f;
     private const float DefaultMinimumShotCharge = 0.2f;
     private const float DefaultRotationSpeed = 90f;
+    private const float DefaultShotRestTime = 0.75f;
+    private const float DefaultShotTimeLimit = 15f;
+    private const float DefaultRestLinearSpeed = 0.1f;
+    private const float DefaultRestAngularSpeed = 5f;
     private const float DefaultComputerThinkTime = 0.8f;
     private const float DefaultComputerMinimumCharge = 0.55f;
     private const float DefaultComputerMaximumCharge = 0.9f;
@@ -31,12 +35,18 @@ public class GameController : MonoBehaviour
     private Player _player2;
     private Player _currentPlayer;
     private MatchState _matchState;
+    private ShotSettlement _shotSettlement;
+    private ShotMotionTracker _shotMotionTracker;
 
     public Player Player1 => _player1;
     public MatchState MatchState => _matchState;
     public float MaximumShotForce => matchConfiguration ? matchConfiguration.maximumShotForce : DefaultMaximumShotForce;
     public float MinimumShotCharge => matchConfiguration ? matchConfiguration.minimumShotCharge : DefaultMinimumShotCharge;
     public float RotationSpeed => matchConfiguration ? matchConfiguration.rotationSpeed : DefaultRotationSpeed;
+    public float ShotRestTime => matchConfiguration ? matchConfiguration.shotRestTime : DefaultShotRestTime;
+    public float ShotTimeLimit => matchConfiguration ? matchConfiguration.shotTimeLimit : DefaultShotTimeLimit;
+    public float RestLinearSpeed => matchConfiguration ? matchConfiguration.restLinearSpeed : DefaultRestLinearSpeed;
+    public float RestAngularSpeed => matchConfiguration ? matchConfiguration.restAngularSpeed : DefaultRestAngularSpeed;
     public float ComputerThinkTime => matchConfiguration ? matchConfiguration.computerThinkTime : DefaultComputerThinkTime;
     public float ComputerMinimumCharge => matchConfiguration ? matchConfiguration.computerMinimumCharge : DefaultComputerMinimumCharge;
     public float ComputerMaximumCharge => matchConfiguration ? matchConfiguration.computerMaximumCharge : DefaultComputerMaximumCharge;
@@ -76,6 +86,16 @@ public class GameController : MonoBehaviour
             SceneManager.LoadScene("MainMenu");
     }
 
+    private void FixedUpdate()
+    {
+        // FinishMatch leaves this phase, so a decided match never changes turns.
+        if (_matchState == null || _matchState.Phase != MatchPhase.ProjectileInFlight)
+            return;
+
+        if (_shotSettlement.Advance(Time.fixedDeltaTime, _shotMotionTracker.IsAnythingMoving()))
+            CompleteShot();
+    }
+
     public int GetCurrentPlayer()
     {
         return _matchState?.CurrentPlayerIndex ?? 0;
@@ -98,7 +118,7 @@ public class GameController : MonoBehaviour
 
     public void SelectCurrentBlock()
     {
-        if (_matchState == null || _matchState.IsFinished)
+        if (_matchState == null || _matchState.Phase != MatchPhase.SelectingBlock)
             return;
 
         _matchState.SelectBlock();
@@ -115,11 +135,21 @@ public class GameController : MonoBehaviour
         if (!_currentPlayer.Shoot(velocity))
         {
             // The selected brick disappeared between aiming and firing.
-            _matchState.CompleteShot();
-            SwitchPlayerVisualsAndController();
+            CompleteShot();
             return;
         }
 
+        _shotSettlement = new ShotSettlement(ShotRestTime, ShotTimeLimit);
+        _shotMotionTracker = new ShotMotionTracker(RestLinearSpeed, RestAngularSpeed, _player1, _player2);
+
+        // Nobody may act until the shot has settled.
+        blockSelected = false;
+        _currentPlayer.Activate(false);
+        _turnControllers[_matchState.CurrentPlayerIndex]?.EndTurn();
+    }
+
+    private void CompleteShot()
+    {
         _matchState.CompleteShot();
         SwitchPlayerVisualsAndController();
     }

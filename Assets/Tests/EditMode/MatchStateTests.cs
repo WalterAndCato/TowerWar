@@ -29,6 +29,33 @@ public class MatchStateTests
     }
 
     [Test]
+    public void ShotInFlight_BlocksBothPlayersUntilCompleted()
+    {
+        var state = new MatchState();
+        state.SelectBlock();
+        state.BeginShot();
+
+        Assert.That(state.CurrentPlayerIndex, Is.Zero);
+        Assert.That(state.CanPlayerAct(0), Is.False);
+        Assert.That(state.CanPlayerAct(1), Is.False);
+        Assert.Throws<InvalidOperationException>(() => state.SelectBlock());
+    }
+
+    [TestCase(0)]
+    [TestCase(1)]
+    public void MatchCanFinishWhileShotIsInFlight(int winnerIndex)
+    {
+        var state = new MatchState();
+        state.SelectBlock();
+        state.BeginShot();
+
+        state.Finish(winnerIndex);
+
+        Assert.That(state.WinnerIndex, Is.EqualTo(winnerIndex));
+        Assert.Throws<InvalidOperationException>(() => state.CompleteShot());
+    }
+
+    [Test]
     public void ShotWithoutSelectedBlock_IsRejected()
     {
         var state = new MatchState();
