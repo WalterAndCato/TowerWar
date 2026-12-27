@@ -1633,7 +1633,7 @@ PrefabInstance:
       objectReference: {fileID: 1023081356}
     - target: {fileID: 3182262640085210620, guid: 7436eb22525e64893aa03c54efa36978, type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_MethodName
-      value: LoadGame
+      value: StartSoloGame
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

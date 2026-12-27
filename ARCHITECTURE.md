@@ -56,7 +56,7 @@ Location: `Assets/Scripts`
 
 1. `MainMenu` starts a join flow.
 2. Two joined players start `HumanVsHuman` automatically.
-3. After Player 1 joined, pressing **C** starts `HumanVsComputer`.
+3. **Play solo** starts `HumanVsComputer` directly; so does pressing **C** after Player 1 joined.
 4. Opening `Level1` directly defaults to `HumanVsComputer`.
 5. `GameController` initializes both `Player` components and selects controllers based on `MatchSession.Mode`.
 6. A turn advances through `SelectingBlock`, `Aiming`, and `ProjectileInFlight`.
