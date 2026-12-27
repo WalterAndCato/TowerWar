@@ -37,6 +37,7 @@ This assembly contains deterministic match rules and calculations:
 - `ShotSettlement` decides when a shot is over: continuous rest, or the time limit.
 - `MatchMode` distinguishes solo and local multiplayer matches.
 - `MatchSession` carries the selected mode from `MainMenu` to `Level1`.
+- `MatchTexts` provides the wording and angle conversion for HUD and result screen.
 - `ShotCalculator` converts angle and charge into a shot vector.
 
 Core code must not reference scene objects or concrete input devices. `ShotCalculator` uses Unity's `Vector2` and `Mathf`, but has no dependency on `MonoBehaviour`.
@@ -52,6 +53,9 @@ Location: `Assets/Scripts`
 - `ShotMotionTracker` reports whether bricks in play or a catapult are still moving after a shot.
 - `Player` owns one catapult, its selectable tower blocks, and the defeat signal.
 - `Brick` owns collision damage and its one-time removal notification.
+- `MatchHud` shows active player, phase, selected piece, angle and power. It only reads from `GameController`.
+- `MatchResultScreen` shows the loser plus rematch and main menu once `MatchState` has a winner; the winner stays in `GameController.winText`.
+- `MatchUiBuilder` creates default versions of both at runtime when the scene does not contain them. To design them in the editor, add the component to an empty object and run **Build default layout** from its context menu.
 - `MatchConfiguration` is an optional ScriptableObject for shot and AI tuning. Existing scenes use safe defaults until an asset is assigned.
 
 ## Match lifecycle
@@ -63,7 +67,8 @@ Location: `Assets/Scripts`
 5. `GameController` initializes both `Player` components and selects controllers based on `MatchSession.Mode`.
 6. A turn advances through `SelectingBlock`, `Aiming`, and `ProjectileInFlight`. During `ProjectileInFlight` nobody can act. The turn changes once all bricks in play and both catapults have been still for the rest time, or when the time limit is reached. Bricks in the water are ignored.
 7. A falling catapult reports death once; `MatchState` records the winner and enters `Finished`.
-8. Returning to `MainMenu` destroys old match input objects. The menu's `PlayerInputManager` is scene-bound, preventing duplicate managers.
+8. After a short delay, Space or gamepad A starts a rematch in the same mode; Escape or gamepad B returns to the menu.
+9. Returning to `MainMenu` destroys old match input objects. The menu's `PlayerInputManager` is scene-bound, preventing duplicate managers.
 
 ## Controller contract
 

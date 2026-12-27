@@ -27,6 +27,7 @@ public class Player : MonoBehaviour
     public event Action OnDeath;
     public int PlayerIndex => isPlayerOne ? 0 : 1;
     public Transform ShootPoint => shootPoint;
+    public Brick SelectedBrick => selectedBrick;
 
     public void Initialize(GameController gameController)
     {
