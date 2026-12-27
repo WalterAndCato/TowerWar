@@ -14,6 +14,7 @@ public class GameController : MonoBehaviour
     private const float DefaultComputerMinimumCharge = 0.55f;
     private const float DefaultComputerMaximumCharge = 0.9f;
     private const float DefaultComputerAimVariation = 8f;
+    private const float RematchDelay = 0.75f;
 
     public TMP_Text winText;
     public TMP_Text restartText;
@@ -31,6 +32,8 @@ public class GameController : MonoBehaviour
     private Player _player2;
     private Player _currentPlayer;
     private MatchState _matchState;
+    private float _finishedAt;
+    private bool _leavingMatch;
 
     public Player Player1 => _player1;
     public MatchState MatchState => _matchState;
@@ -40,6 +43,12 @@ public class GameController : MonoBehaviour
         1 => _player2,
         _ => null
     };
+
+    /// <summary>Input of the active human player, or null during a computer turn.</summary>
+    public InputControl CurrentInput => _matchState == null
+        ? null
+        : _turnControllers[_matchState.CurrentPlayerIndex] as InputControl;
+
     public float MaximumShotForce => matchConfiguration ? matchConfiguration.maximumShotForce : DefaultMaximumShotForce;
     public float MinimumShotCharge => matchConfiguration ? matchConfiguration.minimumShotCharge : DefaultMinimumShotCharge;
     public float RotationSpeed => matchConfiguration ? matchConfiguration.rotationSpeed : DefaultRotationSpeed;
@@ -74,12 +83,13 @@ public class GameController : MonoBehaviour
         blockSelected = false;
         _currentPlayer = _player1;
         BeginCurrentTurn();
+        MatchUiBuilder.EnsureMatchUi(this);
     }
 
     private void Update()
     {
         if (Input.GetKeyUp(KeyCode.Escape))
-            SceneManager.LoadScene("MainMenu");
+            ReturnToMainMenu();
     }
 
     public int GetCurrentPlayer()
@@ -148,9 +158,30 @@ public class GameController : MonoBehaviour
         targetGroup.m_Targets = newTargets;
     }
 
+    /// <summary>
+    /// Starts a new match with the same mode and joined players. Ignored right after the match
+    /// has ended, so that releasing the fire button does not skip the result.
+    /// </summary>
     public void ReloadGame()
     {
-        SceneManager.LoadScene("Level1");
+        if (gameFinished && Time.unscaledTime - _finishedAt < RematchDelay)
+            return;
+
+        LeaveMatch("Level1");
+    }
+
+    public void ReturnToMainMenu()
+    {
+        LeaveMatch("MainMenu");
+    }
+
+    private void LeaveMatch(string sceneName)
+    {
+        if (_leavingMatch)
+            return;
+
+        _leavingMatch = true;
+        SceneManager.LoadScene(sceneName);
     }
 
     public void BlockSelection(Vector2 direction)
@@ -278,13 +309,14 @@ public class GameController : MonoBehaviour
 
         _matchState.Finish(winnerIndex);
         gameFinished = true;
+        _finishedAt = Time.unscaledTime;
         blockSelected = false;
 
         foreach (var controller in _turnControllers)
             controller?.EndTurn();
 
         _currentPlayer.Activate(false);
-        winText.text = $"Player {winnerIndex + 1} wins!";
+        winText.text = MatchTexts.Winner(winnerIndex, MatchSession.Mode);
         winText.gameObject.SetActive(true);
         restartText.gameObject.SetActive(true);
 

@@ -25,6 +25,10 @@ public class InputControl : MonoBehaviour, IPlayerTurnController
 
     public Player attachedPlayer;
 
+    public float AimRotation => _rotation;
+    public float Charge => _charge;
+    public bool IsCharging => _isCharging;
+
     private void Update()
     {
         if (!_turnActive || !attachedPlayer || !gameController)
