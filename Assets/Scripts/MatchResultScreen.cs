@@ -72,5 +72,6 @@ public class MatchResultScreen : MonoBehaviour
             "RematchButton", panel.transform, new Vector2(0f, 15f), "Rematch (Space / A)");
         mainMenuButton = MatchUiBuilder.CreateButton(
             "MainMenuButton", panel.transform, new Vector2(0f, -85f), "Main menu (Esc / B)");
+        MatchUiBuilder.MarkSceneForSaving(gameObject);
     }
 }

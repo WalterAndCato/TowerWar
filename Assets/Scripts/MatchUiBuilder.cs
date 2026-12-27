@@ -92,6 +92,15 @@ public static class MatchUiBuilder
         return button;
     }
 
+    /// <summary>Makes a layout that was built from the context menu part of the scene to save.</summary>
+    public static void MarkSceneForSaving(GameObject root)
+    {
+#if UNITY_EDITOR
+        if (!Application.isPlaying)
+            UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(root.scene);
+#endif
+    }
+
     private static T GetOrAdd<T>(GameObject target) where T : Component
     {
         var component = target.GetComponent<T>();

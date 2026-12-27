@@ -102,6 +102,7 @@ public class MatchHud : MonoBehaviour
             "ChargeFill", bar.transform, Vector2.zero, Vector2.zero, Vector2.zero,
             new Color(1f, 0.45f, 0.15f, 1f)).rectTransform;
         chargeFill.anchorMax = new Vector2(0f, 1f);
+        MatchUiBuilder.MarkSceneForSaving(gameObject);
     }
 
     private static void SetText(TMP_Text target, string value)
