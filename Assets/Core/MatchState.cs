@@ -21,12 +21,17 @@ namespace TowerWar.Core
 
         public bool CanPlayerAct(int playerIndex)
         {
-            return !IsFinished && CurrentPlayerIndex == playerIndex;
+            return Phase is MatchPhase.SelectingBlock or MatchPhase.Aiming
+                   && CurrentPlayerIndex == playerIndex;
         }
 
         public void SelectBlock()
         {
             EnsureNotFinished();
+
+            if (Phase != MatchPhase.SelectingBlock)
+                throw new InvalidOperationException("A block can only be selected at the start of a turn.");
+
             Phase = MatchPhase.Aiming;
         }
 

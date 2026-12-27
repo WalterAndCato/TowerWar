@@ -34,6 +34,7 @@ This assembly contains deterministic match rules and calculations:
 
 - `MatchState` owns the active player, current phase, and winner.
 - `MatchPhase` describes selection, aiming, projectile, and finished states.
+- `ShotSettlement` decides when a shot is over: continuous rest, or the time limit.
 - `MatchMode` distinguishes solo and local multiplayer matches.
 - `MatchSession` carries the selected mode from `MainMenu` to `Level1`.
 - `ShotCalculator` converts angle and charge into a shot vector.
@@ -48,6 +49,7 @@ Location: `Assets/Scripts`
 - `IPlayerTurnController` is the common boundary for human and computer control.
 - `InputControl` adapts Unity Input System callbacks to match commands.
 - `ComputerPlayerController` performs the same select-and-fire commands without simulating keyboard input.
+- `ShotMotionTracker` reports whether bricks in play or a catapult are still moving after a shot.
 - `Player` owns one catapult, its selectable tower blocks, and the defeat signal.
 - `Brick` owns collision damage and its one-time removal notification.
 - `MatchConfiguration` is an optional ScriptableObject for shot and AI tuning. Existing scenes use safe defaults until an asset is assigned.
@@ -59,7 +61,7 @@ Location: `Assets/Scripts`
 3. **Play solo** starts `HumanVsComputer` directly; so does pressing **C** after Player 1 joined.
 4. Opening `Level1` directly defaults to `HumanVsComputer`.
 5. `GameController` initializes both `Player` components and selects controllers based on `MatchSession.Mode`.
-6. A turn advances through `SelectingBlock`, `Aiming`, and `ProjectileInFlight`.
+6. A turn advances through `SelectingBlock`, `Aiming`, and `ProjectileInFlight`. During `ProjectileInFlight` nobody can act. The turn changes once all bricks in play and both catapults have been still for the rest time, or when the time limit is reached. Bricks in the water are ignored.
 7. A falling catapult reports death once; `MatchState` records the winner and enters `Finished`.
 8. Returning to `MainMenu` destroys old match input objects. The menu's `PlayerInputManager` is scene-bound, preventing duplicate managers.
 
@@ -85,6 +87,9 @@ Create a tuning asset through **Assets → Create → TowerWar → Match Configu
 - minimum shot charge: `0.2`
 - rotation speed: `90 degrees/second`
 - computer think time: `0.8 seconds`
+- rest time before the turn changes: `0.75 seconds`
+- time limit per shot: `15 seconds`
+- speeds that count as still: `0.1 units/second` and `5 degrees/second`
 
 Tower layout values remain on `ProcTower` for now. They should move to a `TowerConfiguration` asset when multiple tower types or levels need independent tuning.
 
@@ -114,7 +119,7 @@ Physics outcomes should be covered by a small number of tolerant play-mode tests
 
 ### Improving the computer player
 
-Replace only the decision logic inside `ComputerPlayerController` or introduce another `IPlayerTurnController`. Do not add artificial keyboard or gamepad events. Candidate improvements include projectile trajectory sampling, vulnerable-block scoring, difficulty-dependent aim noise, and waiting for physics to settle before ending a turn.
+Replace only the decision logic inside `ComputerPlayerController` or introduce another `IPlayerTurnController`. Do not add artificial keyboard or gamepad events. Candidate improvements include projectile trajectory sampling, vulnerable-block scoring, and difficulty-dependent aim noise.
 
 ## Known next steps
 
@@ -122,4 +127,3 @@ Replace only the decision logic inside `ComputerPlayerController` or introduce a
 - Introduce a dedicated `Tower` component so `Player` no longer searches child bricks directly.
 - Move scene names into a central scene catalogue or build-index abstraction.
 - Extend play-mode coverage to exercise real device joins for menu → solo match → menu and menu → two-player match.
-- End a turn after projectile motion settles instead of immediately after firing.

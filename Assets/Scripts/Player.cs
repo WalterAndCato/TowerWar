@@ -111,7 +111,7 @@ public class Player : MonoBehaviour
     {
         block.transform.parent = shotBullets.transform;
 
-        if (_gameController && _gameController.GetCurrentPlayer() == PlayerIndex)
+        if (_gameController && _gameController.CanPlayerAct(PlayerIndex))
             findInitialBlock();
     }
 
