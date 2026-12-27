@@ -102,6 +102,7 @@ public class SelectionTests
         var gameController = Create("Controller").AddComponent(RuntimeType("GameController"));
         var groupType = Type.GetType("Cinemachine.CinemachineTargetGroup, Cinemachine", true);
         gameController.GetType().GetField("targetGroup").SetValue(gameController, Create("Targets").AddComponent(groupType));
+        Call("Initialize", gameController);
         try
         {
             Call("SelectBlock", brick);

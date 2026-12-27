@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
+using TowerWar.Core;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 
 // Runtime scripts remain in Assembly-CSharp so existing scene references are unchanged.
@@ -25,6 +27,9 @@ public class WaterVictoryTests
         Set(player, "tower", Create(name + "Tower"));
         return player;
     }
+    private void CreateInput(bool isPlayerOne) =>
+        Set(Create("Input").AddComponent(RuntimeType("InputControl")), "isPlayerOne", isPlayerOne);
+    private static MatchState StateOf(Component controller) => (MatchState)Get(controller, "MatchState");
     private static void Set(Component target, string name, object value) =>
         target.GetType().GetField(name).SetValue(target, value);
     private static object Get(Component target, string name) =>
@@ -33,9 +38,17 @@ public class WaterVictoryTests
         target.GetType().GetMethod(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
             .Invoke(target, args);
 
+    [SetUp]
+    public void SetUp()
+    {
+        // Other tests leave Level1 open, whose players GameObject.Find would return.
+        EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+    }
+
     [TearDown]
     public void TearDown()
     {
+        MatchSession.Reset();
         foreach (var go in objects)
             UnityEngine.Object.DestroyImmediate(go);
         objects.Clear();
@@ -61,14 +74,15 @@ public class WaterVictoryTests
     [TestCase(false, true)]
     [TestCase(true, false)]
     [TestCase(true, true)]
-    public void EitherPlayerLosingFinishesMatchInSharedOrSeparateInputMode(bool sharedInput, bool secondLoses)
+    public void EitherPlayerLosingFinishesMatchInSoloAndDuel(bool solo, bool secondLoses)
     {
         var first = CreatePlayer("Player1");
         var second = CreatePlayer("Player2");
         var controller = Create("GameController").AddComponent(RuntimeType("GameController"));
-        // These are the two input configurations used by the existing controller.
-        if (sharedInput)
-            Set(controller, "singlePlayerControl", Create("Input").AddComponent(RuntimeType("InputControl")));
+        MatchSession.Configure(solo ? MatchMode.HumanVsComputer : MatchMode.HumanVsHuman);
+        CreateInput(true);
+        if (!solo)
+            CreateInput(false);
         foreach (var field in new[] { "winText", "restartText" })
         {
             var ui = new GameObject(field, typeof(RectTransform));
@@ -76,14 +90,14 @@ public class WaterVictoryTests
             Set(controller, field, ui.AddComponent(Type.GetType("TMPro.TextMeshProUGUI, Unity.TextMeshPro", true)));
         }
         Invoke(controller, "Start");
-        Assert.That(Get(controller, "State").ToString(), Is.EqualTo("Playing"));
+        Assert.That(StateOf(controller).IsFinished, Is.False);
         Assert.That(Get(controller, "Winner"), Is.Null);
         var loser = secondLoses ? second : first;
         var winner = secondLoses ? first : second;
         loser.transform.position = Vector3.up;
         Physics2D.SyncTransforms();
         Invoke(loser, "Update");
-        Assert.That(Get(controller, "State").ToString(), Is.EqualTo("Finished"));
+        Assert.That(StateOf(controller).Phase, Is.EqualTo(MatchPhase.Finished));
         Assert.That(Get(controller, "Winner"), Is.SameAs(winner));
         Assert.That(controller.GetType().GetField("gameFinished").GetValue(controller), Is.True);
         var current = controller.GetType().GetMethod("GetCurrentPlayerAsRef").Invoke(controller, null);
