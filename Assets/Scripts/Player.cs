@@ -9,6 +9,7 @@ public class Player : MonoBehaviour
     public  Transform                 shootPoint;
     public  GameObject                tower;
     private Brick                     selectedBrick;
+    private Color                     selectedBrickOriginalColor;
     private GameObject                shotBullets;
     private List<ReactivateCollision> _reactivateCollisions = new();
     private readonly HashSet<Brick>    _registeredBricks = new();
@@ -56,12 +57,20 @@ public class Player : MonoBehaviour
             _reactivateCollisions.Remove(remove);
         }
 
-        if (!_deathReported &&
-            (transform.position is { x: > 50 or < -50 } or { y: < -50 } || transform.position.y < waterLevel))
-        {
-            _deathReported = true;
-            OnDeath?.Invoke();
-        }
+        var collider = GetComponent<Collider2D>();
+        var lowestPoint = collider != null && collider.enabled
+            ? collider.bounds.min.y
+            : transform.position.y;
+        if (transform.position is { x: > 50 or < -50 } or { y: < -50 } || lowestPoint <= waterLevel)
+            Die();
+    }
+
+    private void Die()
+    {
+        if (_deathReported)
+            return;
+        _deathReported = true;
+        OnDeath?.Invoke();
     }
 
     void findInitialBlock()
@@ -154,7 +163,7 @@ public class Player : MonoBehaviour
 
         var bullet = selectedBrick.gameObject;
         var brick = selectedBrick;
-        bullet.GetComponent<SpriteRenderer>().material = defaultMaterial;
+        bullet.GetComponent<SpriteRenderer>().color = selectedBrickOriginalColor;
         bullet.transform.position                   = shootPoint.position;
         bullet.transform.parent                     = shotBullets.transform;
         bullet.GetComponent<Rigidbody2D>().collisionDetectionMode = CollisionDetectionMode2D.Continuous;
@@ -186,11 +195,8 @@ public class Player : MonoBehaviour
 
     void OnCollisionEnter2D(Collision2D col)
     {
-        if (!_deathReported && col.gameObject.CompareTag("Ground"))
-        {
-            _deathReported = true;
-            OnDeath?.Invoke();
-        }
+        if (col.gameObject.CompareTag("Ground"))
+            Die();
     }
 
     private void SelectBlock(Brick block)
@@ -202,11 +208,12 @@ public class Player : MonoBehaviour
             return;
 
         if (selectedBrick != null)
-            selectedBrick.GetComponent<SpriteRenderer>().material = defaultMaterial;
+            selectedBrick.GetComponent<SpriteRenderer>().color = selectedBrickOriginalColor;
 
         selectedBrick = block;
-        if (selectedBrick != null)
-            selectedBrick.GetComponent<SpriteRenderer>().material = highlightMaterial;
+        var renderer = selectedBrick.GetComponent<SpriteRenderer>();
+        selectedBrickOriginalColor = renderer.color;
+        renderer.color = new Color(1f, 1f, 0f, 1f);
     }
 
     private void OnDestroy()

@@ -89,11 +89,6 @@ public class MainMenu : MonoBehaviour
 #endif
     }
 
-    public void LoadGame()
-    {
-        LoadGame(MatchMode.HumanVsHuman);
-    }
-
     private void LoadGame(MatchMode mode)
     {
         if (_loadingGame)

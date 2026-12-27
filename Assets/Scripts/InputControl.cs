@@ -12,6 +12,7 @@ public class InputControl : MonoBehaviour, IPlayerTurnController
     private float _rotation;
     private float _charge;
     private bool _turnActive;
+    private bool _pressedThisTurn;
 
     public bool isPlayerOne = true;
 
@@ -49,6 +50,7 @@ public class InputControl : MonoBehaviour, IPlayerTurnController
         powerAudioSource = player.powerAudioSource;
         _rotation = isPlayerOne ? 0f : 180f;
         _turnActive = true;
+        _pressedThisTurn = false;
         UpdateUi();
     }
 
@@ -137,16 +139,23 @@ public class InputControl : MonoBehaviour, IPlayerTurnController
 
     public void PrimaryAction(InputAction.CallbackContext context)
     {
-        if (!_turnActive || !attachedPlayer || !gameController.CanPlayerAct(isPlayerOne ? 0 : 1))
-            return;
-        
-        if (gameController.gameFinished)
+        // No turn is active once the match has finished, so restart comes first.
+        if (gameController && gameController.gameFinished)
         {
-            gameController.ReloadGame();
+            if (context.performed)
+                gameController.ReloadGame();
             return;
         }
 
+        if (!_turnActive || !attachedPlayer || !gameController.CanPlayerAct(isPlayerOne ? 0 : 1))
+            return;
+
         bool pressed = context.ReadValue<float>() != 0;
+        if (pressed)
+            _pressedThisTurn = true;
+        else if (!_pressedThisTurn)
+            return; // Release of a press from before this turn, e.g. the restart press.
+
         if(gameController.blockSelected)
             Fire(pressed);
         else if (!pressed)

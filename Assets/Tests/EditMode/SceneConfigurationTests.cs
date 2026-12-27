@@ -56,6 +56,23 @@ public class SceneConfigurationTests
     }
 
     [Test]
+    public void MainMenu_PlaySoloButtonStartsSoloGame()
+    {
+        var scene = OpenScene(MainMenuScene);
+        var buttonObject = FindGameObject(scene, "PlaySoloButton");
+        Assert.That(buttonObject, Is.Not.Null);
+
+        var button = buttonObject.GetComponentsInChildren<MonoBehaviour>(true)
+            .FirstOrDefault(behaviour => behaviour != null && behaviour.GetType().Name == "Button");
+        Assert.That(button, Is.Not.Null);
+
+        var calls = new SerializedObject(button).FindProperty("m_OnClick.m_PersistentCalls.m_Calls");
+        Assert.That(calls.arraySize, Is.EqualTo(1));
+        Assert.That(calls.GetArrayElementAtIndex(0).FindPropertyRelative("m_MethodName").stringValue,
+            Is.EqualTo("StartSoloGame"));
+    }
+
+    [Test]
     public void LevelOne_HasRequiredPlayersControllerAndCamera()
     {
         var scene = OpenScene(LevelOneScene);

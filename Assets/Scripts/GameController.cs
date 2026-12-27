@@ -40,6 +40,12 @@ public class GameController : MonoBehaviour
 
     public Player Player1 => _player1;
     public MatchState MatchState => _matchState;
+    public Player Winner => _matchState?.WinnerIndex switch
+    {
+        0 => _player1,
+        1 => _player2,
+        _ => null
+    };
     public float MaximumShotForce => matchConfiguration ? matchConfiguration.maximumShotForce : DefaultMaximumShotForce;
     public float MinimumShotCharge => matchConfiguration ? matchConfiguration.minimumShotCharge : DefaultMinimumShotCharge;
     public float RotationSpeed => matchConfiguration ? matchConfiguration.rotationSpeed : DefaultRotationSpeed;
@@ -203,6 +209,9 @@ public class GameController : MonoBehaviour
         if (!playerOneInput)
             playerOneInput = CreateFallbackInput(_player1, true);
 
+        // Both inputs need the controller from the start, so that either player can
+        // restart even if the match ends before their first turn.
+        playerOneInput.gameController = this;
         singlePlayerControl = playerOneInput;
         _turnControllers[0] = playerOneInput;
 
@@ -212,6 +221,7 @@ public class GameController : MonoBehaviour
             if (!playerTwoInput)
                 playerTwoInput = CreateFallbackInput(_player2, false);
 
+            playerTwoInput.gameController = this;
             _turnControllers[1] = playerTwoInput;
         }
         else
@@ -241,9 +251,9 @@ public class GameController : MonoBehaviour
         _currentPlayer.Activate(false);
 
         _currentPlayer = _matchState.CurrentPlayerIndex == 0 ? _player1 : _player2;
+        blockSelected = false;
         BeginCurrentTurn();
         UpdateCameraTargetWeights();
-        blockSelected = false;
     }
 
     private void UpdateCameraTargetWeights()
